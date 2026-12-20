@@ -4,7 +4,7 @@
 
 ## csrcidx
 
-大型多仓 C/C++ 工程的代码检索工具。
+大型多仓 C/C++ 工程的代码检索工具。使用说明见 [csrcidx/README.md](csrcidx/README.md)。
 
 | 文件 | 平台 |
 |---|---|
