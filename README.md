@@ -20,10 +20,10 @@ Linux / macOS 产物只有可执行文件，不含 GNU Global。只用全文搜�
 ### SHA256
 
 ```text
-d93b8aa3423677ee9d3759503117a6f1e1ea897dbe766418d308dc61b667cd1c  csrcidx-0.1.0-dev-windows-amd64.zip
-b4fc826ce04f9dfa6774936cad57bb3057ba6d703f3c0634614c0cf0d7a52a0c  csrcidx-windows-amd64.exe
-35fdbf2e30900df94c8df4ce2f277d59f05fb7c169a9747d5850a669e60712f0  csrcidx-linux-amd64
-334aaa255336de956d1088153904713477013f3afac444e0b19fb58d91ddaea5  csrcidx-darwin-arm64
+6208093b613a78570016551e76830e15ca3a0037977a6d0be0dc741a621d318d  csrcidx-0.1.0-dev-windows-amd64.zip
+ff34fe6d592fbc512c651bb91ad91673ecee493ffb961d106fbe257745ca5c70  csrcidx-windows-amd64.exe
+238801a4343eb4167fc076850bbeb548e9bd5f7790f6fe3d7b3dbc063a2b97b9  csrcidx-linux-amd64
+c387fb767bc37fad7effb45fa73f092680890e7bfaba0861a9111eb2487f4d23  csrcidx-darwin-arm64
 ```
 
 Windows 发布包内含未修改的 GNU Global 6.6.14（GPLv3），许可见包内 `global\share\gtags\COPYING` 和 `global\SOURCE.txt`。
