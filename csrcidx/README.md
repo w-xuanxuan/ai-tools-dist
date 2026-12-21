@@ -160,6 +160,8 @@ csrcidx status
 - **编码判断**：合法 UTF-8 优先；其余按 GB18030 解码。碰巧是合法 UTF-8 的短 GBK 文本会被当成 UTF-8；没有 BOM 的其他编码会显示为乱码。无 BOM 的 UTF-16 见上一项。
 - **近似结果**：结果开头出现 `注：` 时，说明部分结果来自文本近似匹配（例如某个仓的符号索引建立失败），不如语法解析准确。`Class::method` 的处理说明也会以 `注：` 开头。
 - **C++ 限定名**：Global 只按方法名 `Start` 记录，不能直接查 `SensorMgr::Start`。`def` / `find_definition` 会先查 `Start`，再按类名收窄；类内联定义根据所在类体判断。收窄不到时退回全部同名定义。`ref` / `find_references` 仍按方法名查找，因为调用处通常是 `obj.Start()`。
+- **高频符号较慢**：`def` / `ref` 先用全文索引找出含该符号的仓，再对每个候选仓各起一次 `global`（并发 8）。`main`、`init` 这类几乎每个仓都有的符号，候选仓接近全部，耗时与候选仓数大致成正比。Windows Server 2022 复测：198 个单元的多仓语料上 `ref memcpy` 2.72 秒、`def kmalloc` 0.33 秒；Linux 内核拆成 611 个单元后，`def kmalloc` 约 3.8 秒、`ref kmalloc` 约 4 秒（mac 上 `ref kmalloc` 0.64–0.94 秒）。已知相关目录时用 `--path`（`ref`）或 `path_filter`（`find_references`）限定。当前不做改动。
+- **统计触顶**：`grep` / `search_code` 命中极多时（Zoekt 单次查询上限 20 万条匹配），输出写成 `≥N`，并提示统计已触顶。此时总数是下限、每次查询可能不同，只列文件时按命中数的排序也是近似的；加 `file:<目录>` 缩小范围后总数即精确。符号查询不受此限。
 - **Global 版本**：内置的是 32 位构建。单个仓的符号库超过 2GB 时可能出问题；这种情况目前没有遇到，必要时用 `global_dir` 换成 64 位构建（如 MSYS2 的 `mingw-w64-ucrt-x86_64-global`，需连同依赖 DLL）。
 
 ## 7. 故障排查
