@@ -55,15 +55,15 @@ MCP 配置（默认 stdio，具体字段名以内网 Agent 为准）：
 
 | MCP 工具 | 用途 |
 |---|---|
-| `find_definition` | 找符号定义。C++ 可传 `Class::method`，会按类名收窄。`output` 取 `files` 时只列文件 |
-| `find_references` | 找符号引用，可用 `path_filter` 限定目录。`Class::method` 按方法名查找。`output` 取 `files` 时只列文件 |
+| `find_definition` | 找符号定义。C++ 可传 `Class::method`，会按类名收窄。命中过多时自动只列文件；`output=lines` 强制逐行 |
+| `find_references` | 找符号引用，可用 `path_filter` 限定目录。`Class::method` 按方法名查找。命中过多时自动只列文件 |
 | `list_symbols` | 列出文件里定义的符号。路径用绝对路径或相对源码根目录，例如 `drivers/sensor/sensor.c` |
-| `search_code` | 全文搜索，Zoekt 语法，支持中文和正则。`output` 取 `files` 时只返回文件列表和命中数 |
+| `search_code` | 全文搜索，Zoekt 语法，支持中文和正则。命中过多时自动只列文件；`output=lines` 强制逐行 |
 | `find_files` | 按路径正则找文件 |
 | `index_status` | 索引状态。体积大约是源码的 3～4 倍 |
 | `reindex` | 后台增量更新，可带 `only`、`full` |
 
-MCP 结果默认为节省上下文做了三处精简：路径相对源码根目录（首行 `根目录：…` 给出前缀）；同一文件的命中按文件分组；超长行只保留命中附近约 240 个字符，用 `…` 标出截断。`find_definition`、`find_references`、`search_code` 都支持 `output: "files"`，先看文件分布和按仓汇总，再缩小范围。可用 `serve` 参数调整：`--path-style absolute` 改回绝对路径，`--no-group` 取消分组，`--max-line 0` 不截断。Windows 的根目录前缀通常较短，路径节省幅度会比 Linux/macOS 小。
+MCP 结果默认为节省上下文做了这些精简：路径相对源码根目录（首行 `根目录：…` 给出前缀）；同一文件的命中按文件分组；超长行只保留命中附近约 240 个字符，用 `…` 标出截断；逐行结果默认每个文件最多 20 条。`find_definition`、`find_references`、`search_code` 在命中超过 `max_results` 或超过 30 个文件时，自动改为只列文件和按仓汇总。要强制逐行，传 `output: "lines"`；要看某个文件的全部命中，传 `max_per_file: 0`，或先把范围缩小到该文件。可用 `serve` 参数调整：`--path-style absolute` 改回绝对路径，`--no-group` 取消分组，`--max-line 0` 不截断。Windows 的根目录前缀通常较短，路径节省幅度会比 Linux/macOS 小。
 
 `serve` 常驻期间索引保持加载，并每 5 秒检查一次索引是否更新；命令行查询每次都要重新加载索引，适合偶尔使用。
 
@@ -82,8 +82,8 @@ MCP 结果默认为节省上下文做了三处精简：路径相对源码根目�
 6. 已经确定在某个目录里 → rg，并限定在该目录
 
 结果路径相对首行「根目录」；同一文件的命中按 `路径` + 缩进的 `行号:内容` 分组。拿到后直接读取对应行，不要再全仓搜索复核。
-命中很多、不知道范围时，先传 output=files 看文件分布和按仓汇总，再缩小范围。行末的 `…` 表示该行已截断，需要全文时读文件。
-开头的「注：」表示部分结果是文本近似匹配。末尾若提示截断，加大 max_results 或缩小范围，不要当成全部命中。
+命中超过上限或超过 30 个文件时，会自动只列文件和按仓汇总；先看分布，再缩小范围后查逐行结果。要强制逐行，传 output=lines。行末的 `…` 表示该行已截断，需要全文时读文件。逐行结果默认每个文件最多 20 条，需要某个文件的全部命中时传 max_per_file=0。
+开头的「注：」表示部分结果是文本近似匹配，或说明这次已自动改为只列文件。末尾若提示截断，会写出总命中数；缩小范围，不要当成全部命中。
 索引可能落后于最新改动；刚改过的文件以实际内容为准，必要时先 reindex。
 ```
 
@@ -116,7 +116,7 @@ csrcidx file "sensor.*\.h$"
 csrcidx status
 ```
 
-输出默认为 `绝对路径:行号:内容`，GBK 文件的内容已转成 UTF-8。命令行默认保持这个形态，需要时用下面的选项省输出：
+逐行结果默认为 `绝对路径:行号:内容`，GBK 文件的内容已转成 UTF-8。`grep` / `def` / `ref` 在命中超过 `--max` 或超过 30 个文件时，默认自动改成只列文件。需要时用下面的选项：
 
 | 选项 | 说明 |
 |---|---|
@@ -124,8 +124,10 @@ csrcidx status
 | `--group` | 同一文件多处命中时，路径单独一行，下面是 `  行号:内容` |
 | `--max-line N` | 每行内容最多保留 N 个字符，超出的用 `…` 标记，匹配处尽量保留 |
 | `--files` | 只列每个文件的命中行数和按仓汇总（`grep` / `def` / `ref`）；`--max` 表示最多列出的文件数 |
+| `--lines` | 强制逐行，命中再多也不自动改成只列文件 |
+| `--max-per-file N` | 逐行结果里每个文件最多 N 条，默认 20；`0` 表示不限制 |
 
-例如 `csrcidx ref kmalloc --rel --files --max 20`：先看 `kmalloc` 的引用分布在哪些仓和文件，再用 `--path` 或 `file:` 缩小范围。
+例如 `csrcidx ref kmalloc --rel --max 20`：命中很多时会先给出引用分布；再用 `--path` 或 `file:` 缩小范围。若要一次拉出逐行结果，加 `--lines`；若要某个文件的全部命中，加 `--lines --max-per-file 0`。
 
 控制台里直接显示不受代码页影响。输出被重定向或管道接收时（例如 PowerShell 5.1 里 `| Select-String`），默认按控制台输出代码页编码，936 下输出 GBK，避免乱码。可用环境变量 `CSRCIDX_OUTPUT_ENCODING` 强制为 `utf-8` 或 `gbk`。MCP 通道始终是 UTF-8。
 
