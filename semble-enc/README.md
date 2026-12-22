@@ -1,6 +1,6 @@
 # semble-enc
 
-**只做包装，不改写 semble。** 原样启动 `semble` 的 CLI / MCP，只在读文件时做编码探测。GBK / UTF-8 / UTF-16 源码里的中文因此能进索引。
+**只做包装，不改写 semble。** 原样启动 `semble` 的 CLI / MCP，读源码和忽略规则时做编码探测。GBK / UTF-8 / UTF-16 源码里的中文因此能进索引。
 
 和 [csrcidx](../csrcidx/README.md) 不同：csrcidx 是自研检索工具。精确符号、正则、日志字符串仍用 csrcidx。
 
@@ -148,6 +148,7 @@ Agent 配置：`command` 用 `uvx`，`--from` 指向安装目录。环境变量�
 | 项 | 归属 | 说明 |
 |---|---|---|
 | 首次建索引、之后按 mtime 增量 | 原版 | 单仓或目录为单位；单文件默认上限 1MB（`SEMBLE_MAX_FILE_BYTES`） |
+| 忽略目录 / 文件 | 原版规则，**本项目** 读编码 | 认 `.gitignore`、`.sembleignore`、`.git/info/exclude`，以及内置目录如 `.git/`、`node_modules/`、`.venv/`。没有单独的 CLI / 环境变量入口。规则文件按探测编码读，GBK 中文文件名规则因此能生效 |
 | 缓存根目录 | **本项目** | 原版路径名后加 `-enc`，不和原版共用 |
 | 并行建索引 `SEMBLE_INDEX_WORKERS` | 原版 | CLI 默认 4。子进程靠 **本项目** 的 `semble_enc.pth` 同样走编码探测 |
 
@@ -163,7 +164,7 @@ Agent 配置：`command` 用 `uvx`，`--from` 指向安装目录。环境变量�
 
 ## 3. 编码探测 **【本项目】**
 
-每个文件：BOM →（仅 `.py`）PEP 263 声明 → [chardet 7](https://chardet.readthedocs.io/en/stable/) 在候选列表里打分。原版固定 UTF-8 + `errors=replace`。
+源码和忽略规则文件都走同一套探测：BOM →（仅 `.py`）PEP 263 声明 → [chardet 7](https://chardet.readthedocs.io/en/stable/) 在候选列表里打分。原版源码是 UTF-8 + `errors=replace`，忽略规则是 UTF-8 + `errors=ignore`。
 
 默认候选：`utf-8, gb18030, gbk, gb2312, utf-16-le, utf-16-be`。探测到 GBK/GB2312 时按 GB18030 解码。
 
@@ -213,6 +214,7 @@ semble 以单仓或目录为单位建索引，不要对 20G 源码根一次建�
 - 单文件超过 `SEMBLE_MAX_FILE_BYTES`（默认 1MB）会被原版跳过。
 - 依赖本机 uv/uvx。slim 包是源码 + 模型，首次运行从内部镜像拉依赖。都不带解释器，也不生成 exe。
 - 源码树若未安装 `semble_enc.pth`，索引子进程仍可能按 UTF-8 读。用 `uv run` 或安装后的包。
+- 自定义忽略目录写进仓库的 `.gitignore` 或 `.sembleignore`。没有 `--ignore` 参数。规则文件可以是 GBK，但规则本身仍是 gitignore 语法。
 - 当前依赖锁在 `semble` 0.9.x。
 
 ## 6. 许可

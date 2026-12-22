@@ -13,7 +13,7 @@ semble 的多编码包装：读文件时探测 GBK / UTF-8 / UTF-16。使用说�
 ### SHA256
 
 ```text
-0ae51e0828a29f1407dc836fe4a391f00ac46884e3131c2e6c53a9cd12b03632  semble-enc-0.1.0-windows-amd64.zip
+e3f30120ace3cf607b65fc3fcd3150c35ae4a6f7afb44d2742ec05c39ca6a19d  semble-enc-0.1.0-windows-amd64.zip
 ```
 
 ## csrcidx
