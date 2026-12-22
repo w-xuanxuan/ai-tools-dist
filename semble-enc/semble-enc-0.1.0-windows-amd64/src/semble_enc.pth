@@ -1,0 +1,3 @@
+# 作用：安装到 site-packages 后，每个解释器启动都 apply()。
+# spawn 出的索引子进程不会走 semble-enc 入口，没有这行就会按 UTF-8 读文件。
+import semble_enc.patch as _semble_enc_patch; _semble_enc_patch.apply()

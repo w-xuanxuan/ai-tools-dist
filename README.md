@@ -2,6 +2,16 @@
 
 打包好的发布产物，供直接下载。源码不在本仓库。
 
+## semble-enc
+
+semble 的多编码包装：读文件时探测 GBK / UTF-8 / UTF-16。使用说明见 [semble-enc/README.md](semble-enc/README.md)。
+
+| 文件 | 平台 |
+|---|---|
+| [semble-enc/semble-enc-0.1.0-windows-amd64/](semble-enc/semble-enc-0.1.0-windows-amd64/) | Windows amd64 离线目录（源码、wheels、模型；需本机 uv/uvx） |
+
+对应 zip 约 192MB，超过 GitHub 单文件上限，因此只提供文件夹。下载整个目录即可，校验见 [semble-enc/SHA256SUMS](semble-enc/SHA256SUMS)。
+
 ## csrcidx
 
 大型多仓 C/C++ 工程的代码检索工具。使用说明见 [csrcidx/README.md](csrcidx/README.md)。
