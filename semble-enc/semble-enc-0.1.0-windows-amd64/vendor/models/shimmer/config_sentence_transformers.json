@@ -1,4 +1,0 @@
-{
-    "model_type": "SparseEncoder",
-    "similarity_fn_name": "dot"
-}

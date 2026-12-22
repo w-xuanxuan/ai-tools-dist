@@ -8,9 +8,13 @@ semble 的多编码包装：读文件时探测 GBK / UTF-8 / UTF-16。使用说�
 
 | 文件 | 平台 |
 |---|---|
-| [semble-enc/semble-enc-0.1.0-windows-amd64/](semble-enc/semble-enc-0.1.0-windows-amd64/) | Windows amd64 离线目录（源码、wheels、模型；需本机 uv/uvx） |
+| [semble-enc/semble-enc-0.1.0-windows-amd64.zip](semble-enc/semble-enc-0.1.0-windows-amd64.zip) | Windows amd64 slim 包（源码 + 模型；首次运行从内部镜像拉依赖；需本机 uv/uvx） |
 
-对应 zip 约 192MB，超过 GitHub 单文件上限，因此只提供文件夹。下载整个目录即可，校验见 [semble-enc/SHA256SUMS](semble-enc/SHA256SUMS)。
+### SHA256
+
+```text
+0ae51e0828a29f1407dc836fe4a391f00ac46884e3131c2e6c53a9cd12b03632  semble-enc-0.1.0-windows-amd64.zip
+```
 
 ## csrcidx
 

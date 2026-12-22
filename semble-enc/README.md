@@ -7,26 +7,61 @@
 下文标记：
 
 - **原版**：`semble` 自带，本项目不改行为
-- **本项目**：包装器加上的入口、探测、缓存、离线包
+- **本项目**：包装器加上的入口、探测、缓存、发布包
 
 ## 1. 部署（下载即可用）**【本项目】**
 
-本项目没有、也不生成 exe/二进制。公开仓提供的是解压后的目录：把整个目录放到固定位置，再用 `uvx --from <目录>` 指向这份源码和 `vendor/` 即可离线运行。对应 zip 约 192MB，超过 GitHub 单文件上限，因此本仓库只放文件夹，不放 zip。
+本项目没有、也不生成 exe/二进制。默认发布 **slim** 包：源码 + 模型。Python 依赖不进包，首次运行由 `uvx` 从本机已配置的 **内部镜像** 下载。完全访问不到索引时，再用 `offline` 包。当前公开仓只提供 slim。
 
-1. 下载本仓库中的 [`semble-enc-0.1.0-windows-amd64/`](semble-enc-0.1.0-windows-amd64/) 整个目录，放到固定位置，例如 `C:\tools\semble-enc\`。可用 `git clone` 后复制该目录。校验见 [SHA256SUMS](SHA256SUMS)。目录内容：
+下载 [`semble-enc-0.1.0-windows-amd64.zip`](semble-enc-0.1.0-windows-amd64.zip)，解压到固定位置，例如 `C:\tools\semble-enc\`。不要只拷 `src/`。
+
+### 1.1 slim 和 offline
+
+| | slim（默认） | offline |
+|---|---|---|
+| 目录里有什么 | 源码、模型、启动脚本、README | slim 全部内容 + `vendor/wheels/` |
+| 大约体积 | 二十兆（主要是模型） | 约 200MB（再加本系统 wheel） |
+| 首次运行要什么网 | 能访问内部 PyPI/uv 镜像 | 不访问索引 |
+| 模型从哪来 | 包内 `vendor/models/`，不访问 Hugging Face | 同左 |
+| 启动 | `uvx --from <目录> semble-enc` | `uvx --offline --no-index --from <目录> --find-links <目录>\vendor\wheels semble-enc` |
+| 何时用 | 内网已有内部镜像 | 机器完全不能拉包 |
+
+内部镜像地址不写进包。沿用这台机器上 uv / pip 已经配好的 index（例如 `UV_INDEX_URL`、`pip.ini`、公司统一的 uv 配置）。`uvx` 会按 `pyproject.toml` 安装 `semble[mcp]`、`chardet` 及其依赖。
+
+### 1.2 slim 目录内容
 
 ```text
-pyproject.toml / src/     包装器源码
-vendor/wheels/            本系统可用的 Python wheel（纯 Python 包 + win_amd64）
-vendor/models/            blink-code-16M-int8 与 shimmer
-vendor/grammars/          首次运行时解压 grammar
-semble-enc.ps1            可选：帮你设好环境变量再调 uvx
-README.md                 使用说明
+C:\tools\semble-enc\
+  pyproject.toml              包装器项目定义，uvx --from 读这里
+  src\semble_enc\             包装器源码
+  src\semble_enc.pth          子进程也走编码探测
+  vendor\models\
+    blink-code-16M-int8\      稠密模型
+    shimmer\                  稀疏模型
+  vendor\grammars\            空目录；首次运行解压 tree-sitter grammar
+  semble-enc.ps1              代填环境变量再调 uvx
+  README.md                   使用说明
 ```
 
-2. 本机安装 [uv](https://docs.astral.sh/uv/)（有 `uvx` 即可）。包内不带 Python，运行时不访问网络。
+slim **没有** `vendor\wheels\`。看到这个目录且里面有 `.whl`，说明拿到的是 offline 包。
 
-3. 命令行（PowerShell，先设离线所需路径）：
+### 1.3 安装与启动
+
+1. 本机安装 [uv](https://docs.astral.sh/uv/)（有 `uvx` 即可）。包内不带 Python。
+2. 确认这台机器能从内部镜像装包。
+3. 启动（PowerShell）。推荐直接跑包装脚本，它会设好模型路径：
+
+```powershell
+C:\tools\semble-enc\semble-enc.ps1 search D:\src\some-repo "初始化失败"
+```
+
+不带子命令则进入 MCP stdio：
+
+```powershell
+C:\tools\semble-enc\semble-enc.ps1
+```
+
+手写 uvx 时必须自己带环境变量，否则找不到包内模型：
 
 ```powershell
 $Root = "C:\tools\semble-enc"
@@ -35,30 +70,26 @@ $env:SEMBLE_MODEL_NAME = "$Root\vendor\models\blink-code-16M-int8"
 $env:SEMBLE_SPARSE_MODEL_NAME = "$Root\vendor\models\shimmer"
 $env:SEMBLE_GRAMMARS_CACHE_DIR = "$Root\vendor\grammars"
 $env:HF_HUB_OFFLINE = "1"
-uvx --offline --no-index --from $Root --find-links "$Root\vendor\wheels" semble-enc search D:\src\some-repo "初始化失败"
+uvx --from $Root semble-enc search D:\src\some-repo "初始化失败"
 ```
 
-不带子命令则进入 MCP stdio：
+`semble-enc.ps1` 会检查 `vendor\wheels\*.whl`：有则走 offline 参数，没有则 `uvx --from $Root semble-enc`，让 uvx 去内部镜像拉依赖。
 
-```powershell
-uvx --offline --no-index --from $Root --find-links "$Root\vendor\wheels" semble-enc
-```
+首次运行会下载依赖，之后走 uv 缓存。模型始终读包内文件。
 
-`semble-enc.ps1` 做的就是上面这些环境变量 + uvx，可直接 `C:\tools\semble-enc\semble-enc.ps1 search ...`。
-
-当前公开仓只提供 Windows amd64 目录。
+当前公开仓只提供 Windows amd64 slim 包。
 
 ## 2. 使用说明
 
-启动用 **本项目** 的 `uvx --from <目录> ... semble-enc`。进去之后的子命令、参数、MCP 工具都是 **原版**。CLI 同样要带第 1 节的环境变量，否则找不到包内模型。
+启动用 **本项目** 的 `uvx --from <安装目录> ... semble-enc`，或直接跑 `semble-enc.ps1`。进去之后的子命令、参数、MCP 工具都是 **原版**。CLI 同样要带第 1 节的环境变量，否则找不到包内模型。
 
 ### 2.1 CLI **【原版子命令，本项目入口】**
 
 ```powershell
-# Windows
-uvx --offline --no-index --from C:\tools\semble-enc --find-links C:\tools\semble-enc\vendor\wheels semble-enc search D:\src\some-repo "初始化失败"
-uvx --offline --no-index --from C:\tools\semble-enc --find-links C:\tools\semble-enc\vendor\wheels semble-enc find-related D:\src\some-repo src\sensor.c 12
-uvx --offline --no-index --from C:\tools\semble-enc --find-links C:\tools\semble-enc\vendor\wheels semble-enc clear index
+# Windows slim。包装脚本会带上模型路径；手写 uvx 时先设第 1.3 节环境变量。
+C:\tools\semble-enc\semble-enc.ps1 search D:\src\some-repo "初始化失败"
+C:\tools\semble-enc\semble-enc.ps1 find-related D:\src\some-repo src\sensor.c 12
+C:\tools\semble-enc\semble-enc.ps1 clear index
 ```
 
 | 命令 | 归属 | 作用 |
@@ -79,7 +110,7 @@ CLI **没有** MCP 握手，候选编码固定为默认表（见第 3 节）。
 
 ### 2.2 MCP **【原版工具，本项目启动与握手】**
 
-Agent 配置：`command` 用 `uvx`，`--from` 指向下载目录。环境变量必须带上，否则 uvx 装进隔离环境后找不到包内模型。
+Agent 配置：`command` 用 `uvx`，`--from` 指向安装目录。环境变量必须带上，否则 uvx 装进隔离环境后找不到包内模型。slim 不要加 `--offline` / `--no-index`，否则 uvx 无法从内部镜像拉依赖。
 
 ```json
 {
@@ -87,12 +118,8 @@ Agent 配置：`command` 用 `uvx`，`--from` 指向下载目录。环境变量�
     "semble": {
       "command": "uvx",
       "args": [
-        "--offline",
-        "--no-index",
         "--from",
         "C:\\tools\\semble-enc",
-        "--find-links",
-        "C:\\tools\\semble-enc\\vendor\\wheels",
         "semble-enc"
       ],
       "env": {
@@ -173,7 +200,8 @@ semble 以单仓或目录为单位建索引，不要对 20G 源码根一次建�
 
 ## 5. 注意事项
 
-- 启动必须走 `uvx --from <目录> ... semble-enc`（或包装脚本）。直接跑原版 `semble` 仍按 UTF-8 读文件，且会写原版缓存。
+- 启动必须走 `uvx --from <安装目录> ... semble-enc`（或包装脚本）。直接跑原版 `semble` 仍按 UTF-8 读文件，且会写原版缓存。
+- slim 首次运行必须能访问内部镜像。不要给 slim 加 `--offline --no-index`。offline 包才用这两项，并带 `--find-links vendor/wheels`。
 - `semble install` 写出的是原版命令。Agent 配置要手改成上面的 uvx 写法。
 - 多数 Agent 不会在 `initialize` 里带 `_meta.include_encodings`，此时只能用默认候选表。CLI 同样只用默认表。
 - 默认候选不含 Big5 / Shift-JIS。客户端能改握手时再加进 `include_encodings`。
@@ -183,10 +211,10 @@ semble 以单仓或目录为单位建索引，不要对 20G 源码根一次建�
 - 不处理 Agent **编辑** GBK 文件时的乱码。本项目只保证**建索引时读对**。
 - 索引可能落后于刚改的文件；必要时清缓存或等增量。
 - 单文件超过 `SEMBLE_MAX_FILE_BYTES`（默认 1MB）会被原版跳过。
-- 依赖本机 uv/uvx。离线包是源码 + wheels + 模型，不带解释器，也不生成 exe。
+- 依赖本机 uv/uvx。slim 包是源码 + 模型，首次运行从内部镜像拉依赖。都不带解释器，也不生成 exe。
 - 源码树若未安装 `semble_enc.pth`，索引子进程仍可能按 UTF-8 读。用 `uv run` 或安装后的包。
 - 当前依赖锁在 `semble` 0.9.x。
 
 ## 6. 许可
 
-包装器 MIT。发布包附带的 wheel 与模型保留各自许可（semble MIT、chardet 0BSD、模型见 `vendor/models`）。
+包装器 MIT。运行时从镜像安装的依赖、以及包内模型，保留各自许可（semble MIT、chardet 0BSD、模型见 `vendor/models`）。
