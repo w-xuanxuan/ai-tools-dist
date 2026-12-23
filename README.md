@@ -8,12 +8,12 @@ semble 的多编码包装：读文件时探测 GBK / UTF-8 / UTF-16。使用说�
 
 | 文件 | 平台 |
 |---|---|
-| [semble-enc/semble-enc-0.1.0-windows-amd64.zip](semble-enc/semble-enc-0.1.0-windows-amd64.zip) | Windows amd64 slim 包（源码 + 模型；首次运行从内部镜像拉依赖；需本机 uv/uvx） |
+| [semble-enc/semble-enc-0.1.0-windows-amd64.zip](semble-enc/semble-enc-0.1.0-windows-amd64.zip) | Windows amd64 slim 包（源码 + 代码/多语言模型；首次运行从内部镜像拉依赖；需本机 uv/uvx） |
 
 ### SHA256
 
 ```text
-e3f30120ace3cf607b65fc3fcd3150c35ae4a6f7afb44d2742ec05c39ca6a19d  semble-enc-0.1.0-windows-amd64.zip
+dfebf1ce4457d63a2d83b4b6581450117f8d76e51ae3087477da73b9085bb32a  semble-enc-0.1.0-windows-amd64.zip
 ```
 
 ## csrcidx

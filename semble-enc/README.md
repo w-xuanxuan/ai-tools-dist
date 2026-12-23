@@ -20,7 +20,7 @@
 | | slim（默认） | offline |
 |---|---|---|
 | 目录里有什么 | 源码、模型、启动脚本、README | slim 全部内容 + `vendor/wheels/` |
-| 大约体积 | 二十兆（主要是模型） | 约 200MB（再加本系统 wheel） |
+| 大约体积 | 一百兆出头（代码模型 + 多语言模型） | 再加约 180MB 本系统 wheel |
 | 首次运行要什么网 | 能访问内部 PyPI/uv 镜像 | 不访问索引 |
 | 模型从哪来 | 包内 `vendor/models/`，不访问 Hugging Face | 同左 |
 | 启动 | `uvx --from <目录> semble-enc` | `uvx --offline --no-index --from <目录> --find-links <目录>\vendor\wheels semble-enc` |
@@ -36,8 +36,10 @@ C:\tools\semble-enc\
   src\semble_enc\             包装器源码
   src\semble_enc.pth          子进程也走编码探测
   vendor\models\
-    blink-code-16M-int8\      稠密模型
-    shimmer\                  稀疏模型
+    blink-code-16M-int8\      默认稠密模型，搜代码
+    shimmer\                  默认稀疏模型，搜代码
+    blink-multilingual-64M-int8\  多语言稠密模型，搜中文文档
+    shimmer-multilingual\     多语言稀疏模型，搜中文文档
   vendor\grammars\            空目录；首次运行解压 tree-sitter grammar
   semble-enc.ps1              代填环境变量再调 uvx
   README.md                   使用说明
@@ -134,7 +136,51 @@ Agent 配置：`command` 用 `uvx`，`--from` 指向安装目录。环境变量�
 }
 ```
 
-也可以把 `command` 写成 `C:\\tools\\semble-enc\\semble-enc.ps1`，脚本会代填上述参数。
+也可以把 `command` 写成 `C:\\tools\\semble-enc\\semble-enc.ps1`，脚本会代填上述参数。这是搜代码的默认项。
+
+搜中文文档或记忆时，另起一个 MCP，不要走 `semble-enc.ps1`：这个脚本会把模型写回包内默认代码模型。安装目录不用复制一份。模型只能在启动时用环境变量指定，调用时不能换。两个进程的 `SEMBLE_CACHE_LOCATION` 必须分开，否则会互相覆盖索引。中文文档要用 `--content docs`；默认 `--content code` 不索引 `.md`。
+
+```json
+{
+  "mcpServers": {
+    "semble-enc": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "C:\\tools\\semble-enc",
+        "semble-enc"
+      ],
+      "env": {
+        "SEMBLE_ENC_VENDOR": "C:\\tools\\semble-enc\\vendor",
+        "SEMBLE_MODEL_NAME": "C:\\tools\\semble-enc\\vendor\\models\\blink-code-16M-int8",
+        "SEMBLE_SPARSE_MODEL_NAME": "C:\\tools\\semble-enc\\vendor\\models\\shimmer",
+        "SEMBLE_GRAMMARS_CACHE_DIR": "C:\\tools\\semble-enc\\vendor\\grammars",
+        "HF_HUB_OFFLINE": "1"
+      }
+    },
+    "semble-enc-zh": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "C:\\tools\\semble-enc",
+        "semble-enc",
+        "--content",
+        "docs"
+      ],
+      "env": {
+        "SEMBLE_ENC_VENDOR": "C:\\tools\\semble-enc\\vendor",
+        "SEMBLE_MODEL_NAME": "C:\\tools\\semble-enc\\vendor\\models\\blink-multilingual-64M-int8",
+        "SEMBLE_SPARSE_MODEL_NAME": "C:\\tools\\semble-enc\\vendor\\models\\shimmer-multilingual",
+        "SEMBLE_GRAMMARS_CACHE_DIR": "C:\\tools\\semble-enc\\vendor\\grammars",
+        "SEMBLE_CACHE_LOCATION": "C:\\Users\\<user>\\AppData\\Local\\semble-enc-zh\\Cache",
+        "HF_HUB_OFFLINE": "1"
+      }
+    }
+  }
+}
+```
+
+代码检索继续用默认模型。中文文档、记忆文档用多语言这一对。
 
 | 工具 | 归属 | 作用 |
 |---|---|---|
@@ -194,7 +240,8 @@ Agent 配置：`command` 用 `uvx`，`--from` 指向安装目录。环境变量�
 |---|---|
 | 找函数定义、引用、某文件有哪些符号 | csrcidx `find_definition` / `find_references` / `list_symbols` |
 | 搜任意文本、正则、日志字符串、中文精确匹配 | csrcidx `search_code` |
-| 按意图 / 自然语言找相关代码 | **semble-enc**（检索能力是原版 semble） |
+| 按意图 / 自然语言找相关代码 | **semble-enc** 默认模型（检索能力是原版 semble） |
+| 搜中文文档、记忆文档 | **semble-enc-zh**：同一安装目录，换多语言模型，`--content docs` |
 | 按文件名找文件 | fff |
 
 semble 以单仓或目录为单位建索引，不要对 20G 源码根一次建索引。先缩小到相关仓再搜。
@@ -215,6 +262,7 @@ semble 以单仓或目录为单位建索引，不要对 20G 源码根一次建�
 - 依赖本机 uv/uvx。slim 包是源码 + 模型，首次运行从内部镜像拉依赖。都不带解释器，也不生成 exe。
 - 源码树若未安装 `semble_enc.pth`，索引子进程仍可能按 UTF-8 读。用 `uv run` 或安装后的包。
 - 自定义忽略目录写进仓库的 `.gitignore` 或 `.sembleignore`。没有 `--ignore` 参数。规则文件可以是 GBK，但规则本身仍是 gitignore 语法。
+- 默认 `blink-code-16M-int8` + `shimmer` 面向代码。中文文档、改写问句、短偏好问句应另起 MCP，改用包内 `blink-multilingual-64M-int8` + `shimmer-multilingual`，并加 `--content docs`。不要用包装脚本启动中文项。两个进程不要共用 `SEMBLE_CACHE_LOCATION`。
 - 当前依赖锁在 `semble` 0.9.x。
 
 ## 6. 许可
